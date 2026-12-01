@@ -1,0 +1,265 @@
+---
+title: "Graphviz program"
+author: "Horacio Gomez-Acevedo"
+format: html
+editor: visual
+---
+
+## Graphviz
+
+It is an open source program that has been around for more than 20 years to visualize graphs (in a very wide context). It can be used as standalone program and produce graphs in almost any format. In particular, the code can produce graphs in *svg* format that can be render by any web browser.
+
+### Using graphviz (windows)
+
+Download the graphviz-12.*.* (64 bit) EXE installer in your computer. Pay attention on which location is installed.
+
+In my computer I have placed it into *C:\\Users\\gomezacevedohoracio\\Software\\Graphviz* You need to change the path in your environment to run this program
+
+```{r,eval=FALSE}
+#$env:Path +=';C:\Users\gomezacevedohoracio\Software\Graphviz\bin'
+```
+
+If you have a *dot* file (say *foo.dot*). Then you can use this command to run it
+
+```{r,eval=FALSE}
+#dot -Tsvg foo.dot -o foo.svg
+```
+
+## Using graphviz (mac)
+
+Probably the simplest way to use graphviz in a Mac is through conda.
+
+```{r,eval=FALSE}
+#conda create -n envgraph python=3.10
+#conda activate envgraph
+#conda install conda-forge::graphviz
+```
+
+> Note that graphviz will use a different version of R, thus it is better to keep it on its own environment.
+
+### Using graphviz (online)
+
+The so-called playground allows you to build graphs on the fly using this website <http://magjac.com/graphviz-visual-editor/>
+
+## Basic structures
+
+There are five basic structures in the dot language
+
+1.  node
+2.  edge
+3.  graph
+4.  digraph
+5.  subgraph
+
+For graphviz the difference between a graph and digraph is that the former is *undirected* (using the operator "- -") whereas the latter is *directed* graph (using the operator "-\>") However, this difference is very subtle.
+
+A *subgraph* can be used to:
+
+- represent a graph structure in which nodes and edges are grouped together
+- provide a context for setting attributes.
+- isolate the environment in which a certain layout will be applied.
+
+### Command line
+
+There are plenty of command line instructions that can be used in graphviz, and have been developed over all the development years of the program. Documentation for commands is hard to read without any previous familiarity with the *dot* language.
+
+### Layout engines
+
+As in plotly, the layout dictates the way the figure (in this case the graph) will be print out.
+
+- dot. Hierarchical or layered drawings for directed graphs is very useful for flow diagrams.
+- neato. Exploits concepts of spring models inspired from physics to balance the visualization.
+- fdp the forced-directed placement is another variation of the neato models.
+- circo is a circular layout.
+
+### Output formats
+
+I recommend using *scalable vector graphics* (svg) format for an html output. Alternatively, you can use pdf or jpeg for static graphs.
+
+## Hands on experiment
+
+I will try to mimic one of the programs
+
+![](Figures/fig_diagrameR.png)
+
+<https://mikeyharper.uk/flowcharts-in-r-using-diagrammer/>
+
+The code is presented in the file *diagrameR_example.dot*
+
+![](diagrammeR_example.svg)
+
+Here is another version after using *inkscape*
+
+![](diagrameR_v3.png)
+
+## DiagrammeR. A handy program in R
+
+A wrapper for the *dot* language into R is made with the package **DiagrammeR**. I will follow this nice post <https://mikeyharper.uk/flowcharts-in-r-using-diagrammer/>
+
+```{r,eval=FALSE}
+install.packages("DiagrammeR")
+```
+
+Then, we can use the *dot* commands to create graphs
+
+```{r,echo=FALSE}
+suppressPackageStartupMessages(library(DiagrammeR))
+```
+
+Here is an example
+
+```{r}
+DiagrammeR::grViz(
+ "digraph {
+  
+graph[layout = dot, rankdir = LR]
+
+a
+b
+c
+
+a -> b -> c
+}"
+)
+```
+
+Another interactive sample
+
+```{r}
+data <- list(a=1001, b=800, c=600, d=400)
+
+
+DiagrammeR::grViz("
+digraph graph2 {
+
+graph [layout = dot]
+
+# node definitions with substituted label text
+node [shape = rectangle, width = 4, fillcolor = Biege]
+a [label = '@@1']
+b [label = '@@2']
+c [label = '@@3']
+d [label = '@@4']
+
+a -> b -> c -> d
+
+}
+
+[1]:  paste0('Raw Data (n = ', data$a, ')')
+[2]: paste0('Remove Errors (n = ', data$b, ')')
+[3]: paste0('Identify Potential Customers (n = ', data$c, ')')
+[4]: paste0('Select Top Priorities (n = ', data$d, ')')
+")
+```
+
+Finally our example
+
+```{r}
+DiagrammeR::grViz(
+"digraph H1{
+	fontname='Helvetica,Arial,sans-serif'
+	node [fontname='Helvetica,Arial,sans-serif']
+	edge [fontname='Helvetica,Arial,sans-serif']
+	rankdir=LR;
+
+    n0 [ shape=cylinder,style=filled,fillcolor=lightblue,label='Constructed\nREPD\n(n=1780)'] ;
+    n1 [ shape=cylinder,style=filled,fillcolor=lightblue,label='OS Turbine\nSites\n(n=1201)'];
+    n2 [ shape=box,style=filled,color=lightgray,label='Spatially Join\nAll sites'];
+    n3 [ shape=box,style=filled,color=lightgray,label='Set Exclusion\nCriteria'];
+    n4 [ shape=box,style=filled,color=lightgray,label='Find closests\n OS Site'];
+    n6 [shape=box,style=filled,color=lightgray,label='One to One \nParing'];
+    n7 [ shape=box,style=filled,color=lightgray,label='One to Many\nParing'];
+    n9 [ shape=tab,style=filled,color=orange,label='Closest Match\n (n=1201)'];
+    n10 [ shape=tab,style=filled,color=orange,label='One to Many\nPaired Site\n(n=560)'];
+    n11 [ shape=tab,style=filled,color=orange,label='One to One\nPaired Site\n(n=453)'];
+    n0 -> n2;
+    n1-> n2;
+    n2->n3;
+    n2->n4;
+    n3->n6;
+    n3->n7;
+    n6-> n11;
+    n4->n9;
+    n7->n10;
+    
+}"	
+)
+```
+
+> Note that we can use a modification of the quarto language to generate the same graph but we need to be sure that we change the single quotes (') with double quotes (")
+
+```{dot}
+digraph H1{
+	fontname="Helvetica,Arial,sans-serif"
+	node [fontname="Helvetica,Arial,sans-serif"]
+	edge [fontname="Helvetica,Arial,sans-serif"]
+	rankdir=LR;
+
+    n0 [ shape=cylinder,style=filled,fillcolor=lightblue,label="Constructed\nREPD\n(n=1780)"] ;
+    n1 [ shape=cylinder,style=filled,fillcolor=lightblue,label="OS Turbine\nSites\n(n=1201)"];
+    n2 [ shape=box,style=filled,color=lightgray,label="Spatially Join\nAll sites"];
+    n3 [ shape=box,style=filled,color=lightgray,label="Set Exclusion\nCriteria"];
+    n4 [ shape=box,style=filled,color=lightgray,label="Find closests\n OS Site"];
+    n6 [shape=box,style=filled,color=lightgray,label="One to One \nParing"];
+    n7 [ shape=box,style=filled,color=lightgray,label="One to Many\nParing"];
+    n9 [ shape=tab,style=filled,color=orange,label="Closest Match\n (n=1201)"];
+    n10 [ shape=tab,style=filled,color=orange,label="One to Many\nPaired Site\n(n=560)"];
+    n11 [ shape=tab,style=filled,color=orange,label="One to One\nPaired Site\n(n=453)"];
+    n0 -> n2;
+    n1-> n2;
+    n2->n3;
+    n2->n4;
+    n3->n6;
+    n3->n7;
+    n6-> n11;
+    n4->n9;
+    n7->n10;
+    
+}
+```
+
+
+## One final example
+
+If you are doing deep learning the architecture of your network is important. You can use this code to facilitate that
+
+```{r}
+DiagrammeR::grViz(
+"digraph G {
+fontname='Helvetica,Arial,sans-serif'
+  node [fontname='Helvetica,Arial,sans-serif']
+  edge [fontname='Helvetica,Arial,sans-serif']
+  concentrate=True;
+  rankdir=TB;
+  node [shape=record];
+  140087530674552 [label='title: InputLayer\n|{input:|output:}|{{[(?, ?)]}|{[(?, ?)]}}'];
+  140087537895856 [label='body: InputLayer\n|{input:|output:}|{{[(?, ?)]}|{[(?, ?)]}}'];
+  140087531105640 [label='embedding_2: Embedding\n|{input:|output:}|{{(?, ?)}|{(?, ?, 64)}}'];
+  140087530711024 [label='embedding_3: Embedding\n|{input:|output:}|{{(?, ?)}|{(?, ?, 64)}}'];
+  140087537980360 [label='lstm_2: LSTM\n|{input:|output:}|{{(?, ?, 64)}|{(?, 128)}}'];
+  140087531256464 [label='lstm_3: LSTM\n|{input:|output:}|{{(?, ?, 64)}|{(?, 32)}}'];
+  140087531106200 [label='tags: InputLayer\n|{input:|output:}|{{[(?, 12)]}|{[(?, 12)]}}'];
+  140087530348048 [label='concatenate_1: Concatenate\n|{input:|output:}|{{[(?, 128), (?, 32), (?, 12)]}|{(?, 172)}}'];
+  140087530347992 [label='priority: Dense\n|{input:|output:}|{{(?, 172)}|{(?, 1)}}'];
+  140087530711304 [label='department: Dense\n|{input:|output:}|{{(?, 172)}|{(?, 4)}}'];
+  140087530674552 -> 140087531105640;
+  140087537895856 -> 140087530711024;
+  140087531105640 -> 140087537980360;
+  140087530711024 -> 140087531256464;
+  140087537980360 -> 140087530348048;
+  140087531256464 -> 140087530348048;
+  140087531106200 -> 140087530348048;
+  140087530348048 -> 140087530347992;
+  140087530348048 -> 140087530711304;
+}"
+)
+```
+
+## Advice to graphviz
+
+The best way to learn graphviz is by experimentation with their rich gallery. <https://graphviz.org/gallery/>
+
+> Please note that graphviz examples use the double quotes for text ("). For the **dot** computer program it does not matter, but it does to R. So, when you have labels change double quotes to single quotes (')
+
+
+
