@@ -80,17 +80,17 @@ I recommend using *scalable vector graphics* (svg) format for an html output. Al
 
 I will try to mimic one of the programs
 
-![](Figures/fig_diagrameR.png)
+![](../Figures/fig_diagrameR.png)
 
 <https://mikeyharper.uk/flowcharts-in-r-using-diagrammer/>
 
 The code is presented in the file *diagrameR_example.dot*
 
-![](diagrammeR_example.svg)
+![](../Figures/diagrammeR_example.svg)
 
 Here is another version after using *inkscape*
 
-![](diagrameR_v3.png)
+![](../Figures/diagrameR_v3.png)
 
 ## DiagrammeR. A handy program in R
 
