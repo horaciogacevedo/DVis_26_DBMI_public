@@ -1,0 +1,195 @@
+---
+title: "Networks and Graphs Visualizations"
+author: "Horacio Gomez-Acevedo"
+format: html
+bibliography: mainref.bib
+editor: visual
+---
+
+## Basic Background
+
+The book of Albert-Lazlo Barabasi @laszlobookns (free version <https://networksciencebook.com/>) it is very well suited as motivation technical and esthetic aspects of graphs (or networks).
+
+> *Graphs* or *Networks*. Whereas *networks* often refers to real systems such as metabolic networks, networks of web documents, etc. The term *graph* is normally identified to the mathematical representation of these networks.
+
+![PNAS (2007), 104:21, pp:8685-8690](Figures/fig_human_disease_ntw.png)
+
+## Network Visualization
+
+This part of the lecture will be based on the @kolaczykbook. We need some packages: **igraph**, **sand**
+
+```{r}
+suppressPackageStartupMessages(library(sand))
+suppressPackageStartupMessages(library(igraph))
+suppressPackageStartupMessages(library(igraphdata))
+
+```
+
+### Elements of Graph Visualization
+
+Suppose we network graph representation $G=(V,E)$ and we want to represent on the plane.
+
+> Recall $V$ stands by vertices (or nodes) and $E$ for edges (or links)
+
+In its simplest form, we can put the vertices in a random fashion (though uniformly displayed) over a region and draw the lines between the points.
+
+Commands within igraph plot calls a number of optimization algorithms that are available to make better visualizations.
+
+```{r,eval=TRUE}
+g.l <- make_lattice(c(5, 5, 5))
+data(aidsblog)
+summary(aidsblog)
+# ---
+## IGRAPH D--- 146 187 --
+# ---
+```
+
+```{r,eval=TRUE}
+igraph_options(vertex.size=3, vertex.label=NA,
+   edge.arrow.size=0.5)
+par(mfrow=c(1, 2))
+plot(g.l, layout=layout_in_circle)
+title("5x5x5 Lattice")
+plot(aidsblog, layout=layout_in_circle)
+title("Blog Network")
+```
+
+The blog network is a snapshot of the patter of citation among 146 unique blogs related to AIDS, patients, and their support networks collected by @gopal. It is a directed graph, in which the connection indicates that the arrow points among blogs to indicate a webpage link.
+
+The parameter *layout* indicates that the vertices are arranged around the circumference of a circle.
+
+One defective visualization is to exploit analogies between relational structure in graphs and the *forces* among elements in physical systems. The so-called *spring-embedded* methods of graph drawing define a notion of force for each vertex in the graph depending of the positions of pairs of vertices and the distances between them, and seek to interactively update the placement of vertices until a vector of net forces across vertices converges. The method of Fruchterman and Reingold @reingold is commonly used
+
+```{r}
+plot(g.l,layout=layout_with_fr)
+title("5x5x5 Lattice")
+plot(aidsblog,layout=layout_with_fr)
+title("Blog Network")
+```
+
+Alternatively, motivated by the fact that it is possible to associate a collection of forces in the spring systems with an overall systems energy, another common approach to generating layouts is using *energy-placement* methods. A vertex placement is chosen which minimizes the total energy of the system. A physics analogy is that the state with minimum energy is the most "relaxed" state.
+
+There are also methods using **multidimensional scaling** (MDS) that we have already explored in terms of dimensionality reduction. The methods of @kamada
+
+```{r}
+plot(g.l, layout=layout_with_kk)
+title("5x5x5 Lattice")
+plot(aidsblog, layout=layout_with_kk)
+title("Blog Network")
+```
+
+### Visualizing tree-like structures
+
+We can build a tree structure from scratch as follows
+
+```{r}
+g.tree <- graph_from_literal(1-+2,1-+3,1-+4,2-+5,2-+6,
+                         2-+7,3-+8,3-+9,4-+10)
+par(mfrow=c(1, 3))
+igraph_options(vertex.size=40, edge.arrow.size=0.5,
+   vertex.label=NULL)
+plot(g.tree, layout=layout_in_circle)
+plot(g.tree, layout=layout_as_tree(g.tree, circular=T))
+plot(g.tree, layout=layout_as_tree)
+
+```
+
+### More decorations on graph layouts
+
+When more information is available we can incorporate that into our networks. We will use the so-called *karate club network* of Zachary to illustrate some of these possibilities.
+
+![Source Wikipedia](Figures/Zachary_karate_club_social_network.png)
+
+```{r}
+#library(igraphdata)
+data(karate)
+# Reproducible layout
+set.seed(42)
+l <- layout_with_kk(karate)
+# Plot undecorated first.
+igraph_options(vertex.size=10)
+par(mfrow=c(1,1))
+plot(karate, layout=l, vertex.label=V(karate), 
+   vertex.color=NA)
+# Now decorate, starting with labels.
+V(karate)$label <- sub("Actor ", "", V(karate)$name)
+# Two leaders get shapes different from club members.
+V(karate)$shape <- "circle"
+V(karate)[c("Mr Hi", "John A")]$shape <- "rectangle"
+# Differentiate two factions by color.
+V(karate)[Faction == 1]$color <- "red"
+V(karate)[Faction == 2]$color <- "dodgerblue"
+# Vertex area proportional to vertex strength
+# (i.e., total weight of incident edges).
+V(karate)$size <- 4*sqrt(strength(karate))
+V(karate)$size2 <- V(karate)$size * .5
+# Weight edges by number of common activities
+E(karate)$width <- E(karate)$weight
+# Color edges by within/between faction.
+F1 <- V(karate)[Faction==1]
+F2 <- V(karate)[Faction==2]
+E(karate)[ F1 %--% F1 ]$color <- "pink"
+E(karate)[ F2 %--% F2 ]$color <- "lightblue"
+E(karate)[ F1 %--% F2 ]$color <- "yellow"
+# Offset vertex labels for smaller points (default=0).
+V(karate)$label.dist <- 
+   ifelse(V(karate)$size >= 9.0, 0, 1.0)
+# Plot decorated graph, using same layout.
+plot(karate, layout=l)
+```
+
+### Visualizing large networks
+
+When the number of vertices tend to increase, we need to find visualizations that eliminate the clutter as much as possible. The visualization package *VxOrd* from Sandia National Labs uses an extension of the spring-embedder methodology that place the vertices based on an optimization method to more efficiently search the space of possible graph drawings and a grid that help reduce computation time. It also has edge-cutting criteria, designed toward producing drawings that balance details, so both local and global structures are shown. The DrL method @drl is based on VxOrd.
+
+We will use visualization of a subnetwork of French political blogs. This network consists of 192 blogs linked by 1,431 edges.
+
+```{r}
+party.names <- sort(unique(V(fblog)$PolParty))
+party.names
+```
+
+```{r}
+library(RColorBrewer)
+set.seed(42)
+l = layout_with_kk(fblog)
+party.nums.f <- as.factor(V(fblog)$PolParty)
+party.nums <- as.numeric(party.nums.f)
+# igraph color palette has 8 colors
+# 9 colors needed (for 9 political parties)
+colrs <- brewer.pal(9,"Set1")
+V(fblog)$color <- colrs[party.nums]
+plot(fblog, layout=l, vertex.label=NA,
+      vertex.size=5)
+
+```
+
+With DrL algorithm
+
+```{r}
+set.seed(42)
+l <- layout_with_drl(fblog)
+plot(fblog, layout=l, vertex.size=5, vertex.label=NA)
+
+```
+
+The visualization can be improved if there is extra information, for instance some underlying clustering pattern. We call these methods *graph partitioning methods*.
+
+```{r}
+fblog.c <- contract(fblog, party.nums)
+E(fblog.c)$weight <- 1
+fblog.c <- simplify(fblog.c)
+
+```
+
+Then, we can produce something like this
+
+```{r}
+party.size <- as.vector(table(V(fblog)$PolParty))
+plot(fblog.c, vertex.size=5*sqrt(party.size),
+      vertex.label=party.names, vertex.color=colrs,
+      edge.width=sqrt(E(fblog.c)$weight),
+      vertex.label.dist=3.5, edge.arrow.size=0)
+
+
+```
