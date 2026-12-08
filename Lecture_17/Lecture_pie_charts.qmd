@@ -1,0 +1,147 @@
+---
+title: "Pie Charts"
+author: "Horacio Gomez-Acevedo"
+format: html
+bibliography: mainref.bib
+editor: visual
+---
+
+## Pie Charts
+
+These are not difficult graphs to interpret, but the positioning and colors can be a bit challenge.
+
+We will start with a very basic one from plotly website <https://plotly.com/r/pie-charts/> and explore its components
+
+```{r}
+library(plotly)
+
+labels = c('Oxygen','Hydrogen','Carbon_Dioxide','Nitrogen')
+values = c(4500, 2500, 1053, 500)
+
+fig <- plot_ly(type='pie', labels=labels, values=values, 
+               textinfo='percent',
+               insidetextorientation='radial')
+fig
+
+```
+
+Unfortunately, when you have to put larger labels, the *tangential* option does not work as visually appealing.
+
+```{r}
+fig <- plot_ly(type='pie', labels=labels, values=values, 
+               textinfo='percent+label',
+               insidetextorientation='radial')
+fig
+
+```
+
+The option *tangential* for the labels suffers the same problem
+
+```{r}
+fig <- plot_ly(type='pie', labels=labels, values=values, 
+               textinfo='label+percent',
+               insidetextorientation='tangential')
+fig
+```
+
+```{r}
+fig <- plot_ly(type='pie', labels=labels, values=values, 
+               textinfo='label+percent',
+               insidetextorientation='auto')
+fig
+```
+
+### Changing text and colors
+
+We can change the font using the following option *insidetextfont*
+
+```{r}
+fig <- plot_ly(type='pie', labels=labels, values=values, 
+               textinfo='label+percent',
+               textfont=list(family='Times New Roman'),
+               insidetextorientation='auto')
+fig
+```
+
+Why we don't see a difference? Because these changes should be available on the system.
+
+For Chrome, you can check the documentation <https://fonts.google.com/knowledge/using_type/installing_and_managing_fonts>
+
+Let's examine one way to change colors
+
+```{r}
+library(plotly)
+
+USPersonalExpenditure <- data.frame("Categorie" = rownames(USPersonalExpenditure), USPersonalExpenditure)
+data <- USPersonalExpenditure[, c('Categorie', 'X1960')]
+colors <- c('rgb(255,255,204)', 'rgb(161,218,180)', 'rgb(65,182,196)', 'rgb(44,127,184)', 'rgb(37,52,148)')
+
+fig <- plot_ly(data, labels = ~Categorie, values = ~X1960, type = 'pie',
+        textposition = 'inside',
+        textinfo = 'label+percent',
+        insidetextfont = list(color = '#969696'),
+        hoverinfo = 'text',
+        text = ~paste('$', X1960, ' billions'),
+        marker = list(colors = colors,
+                      line = list(color = '#FFFFFF', width = 1)),
+                      #The 'pull' attribute can also be used to create space between the sectors
+        showlegend = FALSE)
+fig <- fig %>% layout(title = 'United States Personal Expenditures by Categories in 1960',
+         xaxis = list(showgrid = FALSE, zeroline = FALSE, showticklabels = FALSE),
+         yaxis = list(showgrid = FALSE, zeroline = FALSE, showticklabels = FALSE))
+
+fig
+
+```
+
+## Multiple plots
+
+We had this figure before
+
+```{r}
+library(dplyr)
+
+aki.df<-as.data.frame(cbind(c(0,0,0,1,1,1),c(74,68,34,26,32,66),c("A","B","C","A","B","C")))
+colnames(aki.df)<-c("AKI","Percent","Group")
+g.cohort<-as.data.frame(cbind(c("A","B","C"),c(71,21,8)))
+colnames(g.cohort)<-c("Group","Percent")
+
+fig <- plot_ly()
+fig <- fig %>% add_pie(data =  aki.df[aki.df$Group=="A",], labels = ~ AKI, values = ~ Percent,
+                       name = "Group A", domain = list(x = c(0.7, 1), y = c(0, 0.3)))
+fig <- fig %>% add_pie(data = aki.df[aki.df$Group=="B",], labels = ~AKI, values = ~ Percent,
+                       name = "Group B", domain = list(x = c(0, 0.3), y = c(0.7, 1)))
+fig <- fig %>% add_pie(data = aki.df[aki.df$Group=="C",], labels = ~AKI, values = ~ Percent,
+                       name = "Group C", domain = list(x = c(0, 0.3), y = c(0, 0.3)))
+fig <- fig %>% add_pie(data = g.cohort, labels = ~ Group, values= ~ Percent,
+                       name = "Cohort", domain = list(x = c(0.2, 0.8), y = c(0.2, 0.8)))
+fig <- fig %>% layout(title = "DISTRIBUTION", showlegend = T,
+                      xaxis = list(showgrid = FALSE, zeroline = FALSE, showticklabels = FALSE),
+                      yaxis = list(showgrid = FALSE, zeroline = FALSE, showticklabels = FALSE))
+
+fig
+```
+
+## Donut chart
+
+Here is a variation of these graphs
+
+```{r}
+library(plotly)
+library(dplyr)
+
+# Get Manufacturer
+mtcars$manuf <- sapply(strsplit(rownames(mtcars), " "), "[[", 1)
+
+df <- mtcars
+df <- df %>% group_by(manuf)
+df <- df %>% summarize(count = n())
+fig <- df %>% plot_ly(labels = ~manuf, values = ~count)
+fig <- fig %>% add_pie(hole = 0.6)
+fig <- fig %>% layout(title = "Donut charts using Plotly",  showlegend = F,
+                      xaxis = list(showgrid = FALSE, zeroline = FALSE, showticklabels = FALSE),
+                      yaxis = list(showgrid = FALSE, zeroline = FALSE, showticklabels = FALSE))
+
+fig
+
+```

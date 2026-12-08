@@ -1,0 +1,114 @@
+---
+title: "Sunburst charts and Tables"
+author: "Horacio Gomez-Acevedo"
+format: html
+editor: visual
+---
+
+## Sunburst charts
+
+This type of charts are useful for displaying hierarchical data. The first hierarchy is represented by the innermost circle. A second circle represents another data split and so on.
+
+Let's try to mimic what office can do with plotly
+
+![Office sunburst chart](Figures/office_sunburst.png) <https://support.microsoft.com/en-gb/office/create-a-sunburst-chart-in-office-4a127977-62cd-4c11-b8c7-65b84a358e0c>
+
+We start by
+
+```{r}
+original.sales<-c(3.5,3.1,1.7,1.1,0.8,0.3,0.7,0.6,0.1,0.5,0.4,0.3)*10
+feb.sales<-c(1.2,0.8,0.6,0.5)*10
+hmonth=c("Jan","Feb","Mar","Apr","May","Jun","July","Aug","Sep","Oct","Nov","Dec")
+hlabels=c("Week 1","Week 2","Week 3","Week 4", hmonth, "1st","2nd","3rd","4th")
+```
+
+```{r}
+suppressPackageStartupMessages(library(plotly))
+suppressPackageStartupMessages(library(pals))
+```
+
+```{r}
+fig <- plot_ly(
+  labels = hlabels,
+  parents =c(rep("Feb",4),rep("1st",3),rep("2nd",3),rep("3rd",3),rep("4th",3),rep("",4)),
+  values = c(feb.sales,
+             original.sales[1:3],original.sales[4:6],
+             original.sales[7:9],original.sales[10:12],
+             sum(original.sales[1:3]),sum(original.sales[4:6]),
+             sum(original.sales[7:9]),sum(original.sales[10:12])),
+  type = 'sunburst',
+  branchvalues = 'total',
+  insidetextorientation='radial'
+)
+
+fig
+
+```
+
+## Tables
+
+We will add some functionality to tables presented. This would work mostly in html format.
+
+```{r}
+
+fig <- plot_ly(
+  type = 'table',
+  header = list(
+    values = c('<b>EXPENSES</b>', '<b>Q1</b>','<b>Q2</b>','<b>Q3</b>','<b>Q4</b>'),
+    line = list(color = '#B2DF8A'),
+    fill = list(color = '#33A02C'),
+    align = c('left','center'),
+    font = list(color = 'white', size = 12)
+  ),
+  cells = list(
+    values = cbind(
+      c('Salaries', 'Office', 'Merchandise', 'Legal', '<b>TOTAL</b>'),
+      c(1200000, 20000, 80000, 2000, 1212000),
+      c(1300000, 20000, 70000, 2000, 1392000),
+      c(1300000, 20000, 120000, 2000, 1442000),
+      c(1400000, 20000, 90000, 2000, 1412000)),
+    line = list(color = '#506784'),
+    fill = list(color = c("#FBB4AE","#B3CDE3","#CCEBC5","#DECBE4","#FED9A6")),
+    align = c('left', 'center'),
+    font = list(color = c('black'), size = 12)
+    ))
+
+fig
+
+```
+
+> Watch out with the rbind and cbind. Plotly transposes the data!
+
+For better visualization, you can also change the size of the columns
+
+```{r}
+values <- rbind(c('Salaries', 'Office', 'Merchandise', 'Legal', '<b>TOTAL<br>EXPENSES</b>'), c("Lorem ipsum dolor sit amet, tollit discere inermis pri ut. Eos ea iusto timeam, an prima laboramus vim. Id usu aeterno adversarium, summo mollis timeam vel ad", 
+     "Lorem ipsum dolor sit amet, tollit discere inermis pri ut. Eos ea iusto timeam, an prima laboramus vim. Id usu aeterno adversarium, summo mollis timeam vel ad", 
+     "Lorem ipsum dolor sit amet, tollit discere inermis pri ut. Eos ea iusto timeam, an prima laboramus vim. Id usu aeterno adversarium, summo mollis timeam vel ad", 
+     "Lorem ipsum dolor sit amet, tollit discere inermis pri ut. Eos ea iusto timeam, an prima laboramus vim. Id usu aeterno adversarium, summo mollis timeam vel ad", 
+    "Lorem ipsum dolor sit amet, tollit discere inermis pri ut. Eos ea iusto timeam, an prima laboramus vim. Id usu aeterno adversarium, summo mollis timeam vel ad"))
+
+fig <- plot_ly(
+  type = 'table',
+  columnorder = c(1,2),
+  columnwidth = c(80,400),
+  header = list(
+    values = c('<b>EXPENSES</b><br>as of July 2017', '<b>DESCRIPTION</b>'),
+    line = list(color = '#506784'),
+    fill = list(color = '#119DFF'),
+    align = c('left','center'),
+    font = list(color = 'white', size = 12),
+    height = 40
+  ),
+  cells = list(
+    values = values,
+    line = list(color = '#506784'),
+    fill = list(color = c('#25FEFD', 'white')),
+    align = c('left', 'center'),
+    font = list(color = c('#506784'), size = 12),
+    height = 30
+    ))
+
+fig
+
+```
